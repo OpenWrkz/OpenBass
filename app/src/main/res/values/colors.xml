@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Apple Dark Mode Palette -->
+    <color name="primary">#00E5FF</color>
+    <color name="primary_light">#64D2FF</color>
+    <color name="primary_variant">#0A84FF</color>
+    <color name="secondary">#5E5CE6</color>
+    
+    <color name="background_dark">#060608</color>
+    <color name="surface_dark">#121217</color>
+    <color name="surface_variant">#1E1E26</color>
+    <color name="surface_glass">#181820</color>
+    <color name="surface_selected">#282834</color>
+    
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#8E8E93</color>
+    <color name="text_tertiary">#636366</color>
+    
+    <color name="accent_glow">#4000E5FF</color>
+    <color name="accent_glow_strong">#8000E5FF</color>
+    
+    <!-- Medical & Safety Advisory Colors -->
+    <color name="warning_amber">#FF9F0A</color>
+    <color name="warning_surface">#18120A</color>
+    <color name="warning_border">#3D2610</color>
+    
+    <color name="danger">#FF453A</color>
+    <color name="danger_surface">#1A0C0E</color>
+    <color name="danger_border">#381518</color>
+</resources>

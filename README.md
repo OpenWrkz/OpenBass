@@ -34,18 +34,6 @@ Most Android bass boosters are either locked behind proprietary vendor apps (lik
 
 ---
 
-## Core Features
-
-### 1. Live Animated Subwoofer Visualizer
-Renders a multi-layered loudspeaker driver with an aluminum machined bezel, 3D rubber roll surround edge, ribbed composite cone, and specular dome dust cap. The woofer physically vibrates with realistic low-frequency excursion physics that scale dynamically with your bass level.
-
-### 2. Progressive 3-Stage Bass Curve
-* **Low (Level 1–4):** Clean, warm sub-bass ($+4\text{ dB}$ low-shelf) with $0\text{ dB}$ flat vocal bands for pure audiophile listening.
-* **Medium (Level 5–7):** Heavy, punchy subwoofer kick ($+9\text{ dB}$ low-shelf $+ 600$ BassBoost) with crystal-clear lyrics and zero volume loss.
-* **Heavy / Earrape (Level 8–10):** Sub-bass pushed to $100\%$ of device hardware limit ($+15\text{ dB}$ to $+20\text{ dB}$), mid-bass at $+12\text{ dB}$, and $+12\text{ dB}$ hard gain overdrive (`LoudnessEnhancer`) for raw, speaker-rattling meme bass clipping.
-
----
-
 ## DSP Tuning Matrix
 
 | Stage | Levels | Sub-Bass (~60Hz) | Mid-Bass (~230Hz) | Vocals / Mids | Overdrive Gain | Sound Profile |

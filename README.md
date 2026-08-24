@@ -12,7 +12,6 @@
 [![Windows](https://img.shields.io/badge/Windows-Coming_Soon-0078D6.svg?style=for-the-badge&logo=windows&logoColor=white)](#)
 [![Apple](https://img.shields.io/badge/Apple-Coming_Soon-999999.svg?style=for-the-badge&logo=apple&logoColor=white)](#)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![UI](https://img.shields.io/badge/Design-Material_3_Expressive-00E5FF.svg?style=for-the-badge)](https://m3.material.io)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](CONTRIBUTING.md)
 
 *Windows and Apple (macOS / iOS) versions coming soon.*

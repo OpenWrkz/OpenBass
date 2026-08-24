@@ -9,9 +9,13 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android_8.0+-3DDC84.svg?style=for-the-badge&logo=android&logoColor=white)](https://android.com)
+[![Windows](https://img.shields.io/badge/Windows-Coming_Soon-0078D6.svg?style=for-the-badge&logo=windows&logoColor=white)](#)
+[![Apple](https://img.shields.io/badge/Apple-Coming_Soon-999999.svg?style=for-the-badge&logo=apple&logoColor=white)](#)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![UI](https://img.shields.io/badge/Design-Material_3_Expressive-00E5FF.svg?style=for-the-badge)](https://m3.material.io)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](CONTRIBUTING.md)
+
+*Windows and Apple (macOS / iOS) versions coming soon.*
 
 </div>
 
@@ -87,10 +91,8 @@ graph TD
 
 ## Getting Started
 
-### Prerequisites
-* Android Studio (Ladybug / Jellyfish or later)
-* JDK 17+
-* Android Device / Emulator running **Android 8.0+ (API 26 to 35+)**
+### Download
+Download the latest APK directly from the [Releases](https://github.com/OpenWrkz/OpenBass/releases) page.
 
 ### Building from Source
 

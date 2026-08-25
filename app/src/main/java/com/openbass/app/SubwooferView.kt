@@ -19,7 +19,8 @@ import kotlin.math.sin
  * 3. 3D rubber roll surround edge with depth shadows
  * 4. Concentric ribbed carbon-fiber cone
  * 5. Inverted/convex dome dust cap with specular highlights
- * 6. Dynamic spring excursion physics driven by the active bass level
+ * 6. Dynamic spring excursion physics driven by active bass level
+ * 7. Specialized "Earbreak" Red Jitter / Static Mode when pushed to 15/10
  */
 class SubwooferView @JvmOverloads constructor(
     context: Context,
@@ -28,12 +29,13 @@ class SubwooferView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private var isBoostEnabled = false
-    private var bassLevel = 500 // 0 - 1000
+    private var bassLevel = 600 // 0 - 1500
+    private var isEarbreak = false
 
     // Animation state
     private var excursionProgress = 0f
     private var pulseAnimator: ValueAnimator? = null
-    private val waveRings = FloatArray(3) { 0f } // 3 staggered acoustic wavefronts
+    private val waveRings = FloatArray(4) { 0f } // 4 staggered acoustic wavefronts
 
     // Paints
     private val paintBezel = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -51,7 +53,8 @@ class SubwooferView @JvmOverloads constructor(
     }
 
     private val colorCyan = Color.parseColor("#00E5FF")
-    private val colorCyanDim = Color.parseColor("#0A84FF")
+    private val colorCrimson = Color.parseColor("#FF3B30")
+    private val colorCrimsonGlow = Color.parseColor("#FF0055")
 
     init {
         setupAnimator()
@@ -59,7 +62,7 @@ class SubwooferView @JvmOverloads constructor(
 
     private fun setupAnimator() {
         pulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 850 // ~70 BPM subwoofer heartbeat rhythm
+            duration = if (isEarbreak) 480 else 850 // Violent fast pulse in Earbreak mode
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.RESTART
             interpolator = AccelerateDecelerateInterpolator()
@@ -75,8 +78,9 @@ class SubwooferView @JvmOverloads constructor(
 
                 // Advance shockwave ripples
                 waveRings[0] = fraction
-                waveRings[1] = (fraction + 0.33f) % 1f
-                waveRings[2] = (fraction + 0.66f) % 1f
+                waveRings[1] = (fraction + 0.25f) % 1f
+                waveRings[2] = (fraction + 0.50f) % 1f
+                waveRings[3] = (fraction + 0.75f) % 1f
 
                 invalidate()
             }
@@ -85,7 +89,13 @@ class SubwooferView @JvmOverloads constructor(
 
     fun setBoostState(enabled: Boolean, level: Int) {
         this.isBoostEnabled = enabled
-        this.bassLevel = level.coerceIn(0, 1000)
+        this.bassLevel = level
+        val newEarbreak = enabled && (level >= 1500)
+
+        if (this.isEarbreak != newEarbreak) {
+            this.isEarbreak = newEarbreak
+            pulseAnimator?.duration = if (newEarbreak) 480 else 850
+        }
 
         if (enabled && (pulseAnimator?.isRunning != true)) {
             pulseAnimator?.start()
@@ -101,40 +111,80 @@ class SubwooferView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
-        val cx = width / 2f
-        val cy = height / 2f
-        val maxRadius = min(cx, cy) * 0.92f
+        val rawCx = width / 2f
+        val rawCy = height / 2f
 
-        val ratio = (bassLevel / 1000f).coerceIn(0f, 1f)
+        // High-Energy Static Jitter in Earbreak Mode
+        val jitterX = if (isEarbreak && isBoostEnabled) {
+            ((Math.random().toFloat() - 0.5f) * 12f * (0.4f + excursionProgress * 0.6f))
+        } else 0f
+        val jitterY = if (isEarbreak && isBoostEnabled) {
+            ((Math.random().toFloat() - 0.5f) * 12f * (0.4f + excursionProgress * 0.6f))
+        } else 0f
+
+        val cx = rawCx + jitterX
+        val cy = rawCy + jitterY
+
+        val maxRadius = min(rawCx, rawCy) * 0.92f
+        val ratio = (bassLevel / 1000f).coerceIn(0f, 1.5f)
+        
+        // Massive physical driver displacement in Earbreak
         val maxExcursionScale = if (isBoostEnabled) {
-            1.0f + (ratio * 0.14f * excursionProgress)
+            if (isEarbreak) {
+                1.0f + (0.24f * excursionProgress)
+            } else {
+                1.0f + ((ratio.coerceAtMost(1f)) * 0.14f * excursionProgress)
+            }
         } else {
             1.0f
         }
 
         val speakerRadius = maxRadius * 0.72f
+        val activeColor = if (isEarbreak) colorCrimson else colorCyan
 
         // 1. Draw Acoustic Shockwave Wavefronts (Behind speaker)
         if (isBoostEnabled && ratio > 0) {
             for (ringFraction in waveRings) {
                 val ringRadius = speakerRadius + (maxRadius - speakerRadius) * ringFraction
-                val alpha = ((1f - ringFraction) * 160 * ratio).toInt().coerceIn(0, 255)
-                paintWaveRing.color = colorCyan
+                val maxAlpha = if (isEarbreak) 240 else 160
+                val alpha = ((1f - ringFraction) * maxAlpha * (ratio.coerceAtMost(1f))).toInt().coerceIn(0, 255)
+                
+                paintWaveRing.color = activeColor
                 paintWaveRing.alpha = alpha
-                paintWaveRing.strokeWidth = 2.5f * (1f - ringFraction * 0.5f)
-                canvas.drawCircle(cx, cy, ringRadius, paintWaveRing)
+                paintWaveRing.strokeWidth = if (isEarbreak) {
+                    4.0f * (1f - ringFraction * 0.4f)
+                } else {
+                    2.5f * (1f - ringFraction * 0.5f)
+                }
+
+                // Random jagged static crackle on rings during Earbreak
+                if (isEarbreak) {
+                    val staticOffset = (Math.random().toFloat() - 0.5f) * 6f
+                    canvas.drawCircle(cx, cy, (ringRadius + staticOffset).coerceAtLeast(0f), paintWaveRing)
+                } else {
+                    canvas.drawCircle(cx, cy, ringRadius, paintWaveRing)
+                }
             }
         }
 
-        // 2. Ambient Driver Glow / Backlight
+        // 2. Ambient Driver Glow / Backlight Plasma Halo
         if (isBoostEnabled) {
-            val glowRadius = speakerRadius * 1.12f
-            paintGlow.shader = RadialGradient(
-                cx, cy, glowRadius,
-                intArrayOf(Color.argb(80, 0, 229, 255), Color.argb(20, 10, 132, 255), Color.TRANSPARENT),
-                floatArrayOf(0.5f, 0.85f, 1.0f),
-                Shader.TileMode.CLAMP
-            )
+            val glowRadius = speakerRadius * (if (isEarbreak) 1.25f else 1.12f)
+            if (isEarbreak) {
+                paintGlow.shader = RadialGradient(
+                    cx, cy, glowRadius,
+                    intArrayOf(Color.argb(140, 255, 59, 48), Color.argb(45, 255, 0, 85), Color.TRANSPARENT),
+                    floatArrayOf(0.4f, 0.85f, 1.0f),
+                    Shader.TileMode.CLAMP
+                )
+            } else {
+                paintGlow.shader = RadialGradient(
+                    cx, cy, glowRadius,
+                    intArrayOf(Color.argb(80, 0, 229, 255), Color.argb(20, 10, 132, 255), Color.TRANSPARENT),
+                    floatArrayOf(0.5f, 0.85f, 1.0f),
+                    Shader.TileMode.CLAMP
+                )
+            }
             canvas.drawCircle(cx, cy, glowRadius, paintGlow)
         }
 
@@ -152,7 +202,11 @@ class SubwooferView @JvmOverloads constructor(
         val paintBezelStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 1.5f
-            color = if (isBoostEnabled) Color.argb(120, 0, 229, 255) else Color.parseColor("#282834")
+            color = when {
+                !isBoostEnabled -> Color.parseColor("#282834")
+                isEarbreak -> Color.argb(200, 255, 59, 48)
+                else -> Color.argb(120, 0, 229, 255)
+            }
         }
         canvas.drawCircle(cx, cy, bezelRadius, paintBezelStroke)
 
@@ -182,8 +236,16 @@ class SubwooferView @JvmOverloads constructor(
         // 6. Textured Composite Woofer Cone (Diaphragm)
         val coneRadius = surroundInner
         val coneDark = Color.parseColor("#08080C")
-        val coneMid = if (isBoostEnabled) Color.parseColor("#131720") else Color.parseColor("#111116")
-        val coneLight = if (isBoostEnabled) Color.parseColor("#1A2030") else Color.parseColor("#181820")
+        val coneMid = when {
+            !isBoostEnabled -> Color.parseColor("#111116")
+            isEarbreak -> Color.parseColor("#250E12")
+            else -> Color.parseColor("#131720")
+        }
+        val coneLight = when {
+            !isBoostEnabled -> Color.parseColor("#181820")
+            isEarbreak -> Color.parseColor("#38141B")
+            else -> Color.parseColor("#1A2030")
+        }
 
         paintCone.shader = RadialGradient(
             cx - coneRadius * 0.25f, cy - coneRadius * 0.25f, coneRadius * 1.3f,
@@ -194,15 +256,18 @@ class SubwooferView @JvmOverloads constructor(
         canvas.drawCircle(cx, cy, coneRadius, paintCone)
 
         // Concentric acoustic ribs on cone
-        paintConeRibs.color = if (isBoostEnabled) Color.argb(45, 0, 229, 255) else Color.argb(25, 255, 255, 255)
+        paintConeRibs.color = when {
+            !isBoostEnabled -> Color.argb(25, 255, 255, 255)
+            isEarbreak -> Color.argb(90, 255, 59, 48)
+            else -> Color.argb(45, 0, 229, 255)
+        }
         canvas.drawCircle(cx, cy, coneRadius * 0.78f, paintConeRibs)
         canvas.drawCircle(cx, cy, coneRadius * 0.58f, paintConeRibs)
         canvas.drawCircle(cx, cy, coneRadius * 0.40f, paintConeRibs)
 
         // 7. Center Inverted Dust Cap (Core Sub Dome)
         val capRadius = coneRadius * 0.38f * maxExcursionScale
-        val capHighlight = if (isBoostEnabled) Color.parseColor("#00E5FF") else Color.parseColor("#3A3A4A")
-        val capCore = Color.parseColor("#0E0E14")
+        val capCore = if (isEarbreak) Color.parseColor("#1E080C") else Color.parseColor("#0E0E14")
 
         paintDustCap.shader = RadialGradient(
             cx - capRadius * 0.3f, cy - capRadius * 0.3f, capRadius * 1.2f,
@@ -216,7 +281,11 @@ class SubwooferView @JvmOverloads constructor(
         val capRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 2f
-            color = if (isBoostEnabled) Color.argb(180, 0, 229, 255) else Color.argb(40, 255, 255, 255)
+            color = when {
+                !isBoostEnabled -> Color.argb(40, 255, 255, 255)
+                isEarbreak -> Color.argb(230, 255, 59, 48)
+                else -> Color.argb(180, 0, 229, 255)
+            }
         }
         canvas.drawCircle(cx, cy, capRadius, capRingPaint)
 

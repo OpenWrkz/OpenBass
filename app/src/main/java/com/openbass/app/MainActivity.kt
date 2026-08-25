@@ -253,6 +253,16 @@ class MainActivity : AppCompatActivity() {
             animatePresetClick(binding.btnPresetMax)
             applyPreset(1000)
         }
+
+        binding.btnEarbreak.setOnClickListener {
+            animatePresetClick(binding.btnEarbreak)
+            val isCurrentlyEarbreak = BassBoostService.isEnabled(this) && BassBoostService.currentLevel(this) >= 1500
+            if (isCurrentlyEarbreak) {
+                applyPreset(1000)
+            } else {
+                applyEarbreakMode()
+            }
+        }
     }
 
     private fun animatePresetClick(button: MaterialButton) {
@@ -269,6 +279,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleBoost(enable: Boolean) {
+        val current = BassBoostService.currentLevel(this)
+        if (!enable && current >= 1500) {
+            prefs.edit().putInt(BassBoostService.KEY_LEVEL, 1000).apply()
+        }
+
         val intent = Intent(this, BassBoostService::class.java)
             .setAction(BassBoostService.ACTION_SET_ENABLED)
             .putExtra(BassBoostService.EXTRA_ENABLED, enable)
@@ -279,16 +294,35 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyPreset(level: Int) {
-        binding.seekBass.progress = level
+        binding.seekBass.progress = level.coerceAtMost(1000)
         binding.labelLevel.text = "Level ${level / 100}/10"
 
         binding.subwooferView.setBoostState(BassBoostService.isEnabled(this), level)
         updateSegmentedControlState(level)
 
+        prefs.edit().putInt(BassBoostService.KEY_LEVEL, level).apply()
         val intent = Intent(this, BassBoostService::class.java)
             .setAction(BassBoostService.ACTION_SET_LEVEL)
             .putExtra(BassBoostService.EXTRA_LEVEL, level)
         ContextCompat.startForegroundService(this, intent)
+    }
+
+    private fun applyEarbreakMode() {
+        if (!BassBoostService.isEnabled(this)) {
+            prefs.edit().putBoolean(BassBoostService.KEY_ENABLED, true).apply()
+            val enableIntent = Intent(this, BassBoostService::class.java)
+                .setAction(BassBoostService.ACTION_SET_ENABLED)
+                .putExtra(BassBoostService.EXTRA_ENABLED, true)
+            ContextCompat.startForegroundService(this, enableIntent)
+        }
+
+        prefs.edit().putInt(BassBoostService.KEY_LEVEL, 1500).apply()
+        val levelIntent = Intent(this, BassBoostService::class.java)
+            .setAction(BassBoostService.ACTION_SET_LEVEL)
+            .putExtra(BassBoostService.EXTRA_LEVEL, 1500)
+        ContextCompat.startForegroundService(this, levelIntent)
+
+        syncUiWithPreferences()
     }
 
     private fun syncUiWithPreferences() {
@@ -296,11 +330,30 @@ class MainActivity : AppCompatActivity() {
         val enabled = BassBoostService.isEnabled(this)
         val level = BassBoostService.currentLevel(this)
         val voiceFx = BassBoostService.currentVoiceFx(this)
+        val isEarbreak = enabled && (level >= 1500)
 
-        binding.seekBass.progress = level
-        binding.labelLevel.text = "Level ${level / 100}/10"
+        if (isEarbreak) {
+            binding.labelLevel.text = "Level 15/10"
+            binding.labelLevel.setTextColor(ContextCompat.getColor(this, R.color.danger))
+            binding.seekBass.progress = 1000
+            binding.subwooferView.setBoostState(enabled, 1500)
 
-        binding.subwooferView.setBoostState(enabled, level)
+            binding.btnEarbreak.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.danger))
+            binding.btnEarbreak.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            binding.btnEarbreak.text = "⚡ EARBREAK ACTIVE · 15/10"
+            binding.btnEarbreak.strokeWidth = 0
+        } else {
+            binding.labelLevel.text = "Level ${level / 100}/10"
+            binding.labelLevel.setTextColor(ContextCompat.getColor(this, R.color.primary))
+            binding.seekBass.progress = level.coerceAtMost(1000)
+            binding.subwooferView.setBoostState(enabled, level)
+
+            binding.btnEarbreak.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.danger_surface))
+            binding.btnEarbreak.setTextColor(ContextCompat.getColor(this, R.color.danger))
+            binding.btnEarbreak.text = "⚡ Earbreak · 15/10"
+            binding.btnEarbreak.strokeWidth = (1.5f * resources.displayMetrics.density).toInt()
+        }
+
         binding.audioWaveform.setActive(enabled)
         voiceFxAdapter.setSelected(voiceFx)
         updateActiveFxLabel(voiceFx)
@@ -329,9 +382,15 @@ class MainActivity : AppCompatActivity() {
             button.animate().scaleX(if (isSelected) 1.03f else 1.0f).scaleY(if (isSelected) 1.03f else 1.0f).setDuration(100).start()
         }
 
-        styleButton(binding.btnPresetLow, level <= 350)
-        styleButton(binding.btnPresetMed, level in 351..750)
-        styleButton(binding.btnPresetMax, level > 750)
+        if (level >= 1500) {
+            styleButton(binding.btnPresetLow, false)
+            styleButton(binding.btnPresetMed, false)
+            styleButton(binding.btnPresetMax, false)
+        } else {
+            styleButton(binding.btnPresetLow, level <= 350)
+            styleButton(binding.btnPresetMed, level in 351..750)
+            styleButton(binding.btnPresetMax, level in 751..1000)
+        }
     }
 
     private fun updatePowerButtonVisuals(enabled: Boolean) {

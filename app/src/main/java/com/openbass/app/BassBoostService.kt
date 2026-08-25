@@ -126,6 +126,12 @@ class BassBoostService : Service() {
                 return
             }
 
+            // Special Extreme Overdrive: Earbreak Mode (15/10)
+            if (level >= 1500) {
+                applyEarbreak()
+                return
+            }
+
             // DSP Engine Branch
             when (voiceFx) {
                 VoiceFxMode.NONE -> applyStandardBass(ratio, level)
@@ -140,6 +146,41 @@ class BassBoostService : Service() {
                 VoiceFxMode.RADIO_ANNOUNCER -> applyRadioAnnouncer()
                 VoiceFxMode.UNDERWATER -> applyUnderwater()
             }
+        }
+
+        private fun applyEarbreak() {
+            // Pure extreme earrape / static clipping mode
+            try {
+                bassBoost?.let { bb ->
+                    bb.enabled = true
+                    bb.setStrength(1000.toShort())
+                }
+            } catch (e: Exception) {}
+
+            try {
+                equalizer?.let { eq ->
+                    eq.enabled = true
+                    val numBands = eq.numberOfBands.toInt()
+                    val maxLevel = eq.bandLevelRange[1].toInt()
+                    // Slam every frequency band to 100% hardware ceiling for brutal harmonic distortion
+                    for (i in 0 until numBands) {
+                        eq.setBandLevel(i.toShort(), maxLevel.toShort())
+                    }
+                }
+            } catch (e: Exception) {}
+
+            try {
+                virtualizer?.enabled = false
+                presetReverb?.enabled = false
+            } catch (e: Exception) {}
+
+            try {
+                loudnessEnhancer?.let { le ->
+                    le.enabled = true
+                    // +28dB extreme amplifier overdrive -> induces maximum raw DAC clipping & speaker static
+                    le.setTargetGain(2800)
+                }
+            } catch (e: Exception) {}
         }
 
         private fun applyStandardBass(ratio: Float, level: Int) {
@@ -413,15 +454,38 @@ class BassBoostService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_INCREASE -> setLevel((currentLevel(this) + STEP).coerceAtMost(1000))
-            ACTION_DECREASE -> setLevel((currentLevel(this) - STEP).coerceAtLeast(0))
-            ACTION_TOGGLE -> setEnabled(!isEnabled(this))
+            ACTION_INCREASE -> {
+                val cur = currentLevel(this)
+                if (cur >= 1500) {
+                    setLevel(1000) // Dropping out of Earbreak mode
+                } else {
+                    setLevel((cur + STEP).coerceAtMost(1000))
+                }
+            }
+            ACTION_DECREASE -> {
+                val cur = currentLevel(this)
+                if (cur >= 1500) {
+                    setLevel(1000) // Dropping out of Earbreak mode
+                } else {
+                    setLevel((cur - STEP).coerceAtLeast(0))
+                }
+            }
+            ACTION_TOGGLE -> {
+                val newEnabled = !isEnabled(this)
+                if (!newEnabled && currentLevel(this) >= 1500) {
+                    prefs.edit().putInt(KEY_LEVEL, 1000).apply()
+                }
+                setEnabled(newEnabled)
+            }
             ACTION_SET_ENABLED -> {
                 val enable = intent.getBooleanExtra(EXTRA_ENABLED, !isEnabled(this))
+                if (!enable && currentLevel(this) >= 1500) {
+                    prefs.edit().putInt(KEY_LEVEL, 1000).apply()
+                }
                 setEnabled(enable)
             }
             ACTION_SET_LEVEL -> {
-                val level = intent.getIntExtra(EXTRA_LEVEL, currentLevel(this)).coerceIn(0, 1000)
+                val level = intent.getIntExtra(EXTRA_LEVEL, currentLevel(this)).coerceIn(0, 1500)
                 setLevel(level)
             }
             ACTION_SET_VOICE_FX -> {
@@ -445,6 +509,9 @@ class BassBoostService : Service() {
             ACTION_STOP -> {
                 Log.d(TAG, "ACTION_STOP: Disabling and tearing down service completely")
                 prefs.edit().putBoolean(KEY_ENABLED, false).apply()
+                if (currentLevel(this) >= 1500) {
+                    prefs.edit().putInt(KEY_LEVEL, 1000).apply()
+                }
 
                 for ((_, bundle) in activeSessions) {
                     bundle.applySettings(shouldEnable = false, level = 0, voiceFx = VoiceFxMode.NONE)
@@ -548,7 +615,11 @@ class BassBoostService : Service() {
         )
 
         val fxLabel = if (voiceFx != VoiceFxMode.NONE) " · ${voiceFx.icon} ${voiceFx.title}" else ""
-        val statusText = if (enabled) "Active · Level ${level / 100}/10$fxLabel" else "Inactive · Tap to enable"
+        val statusText = if (enabled) {
+            if (level >= 1500) "⚡ ACTIVE · Level 15/10 (Earbreak Mode)" else "Active · Level ${level / 100}/10$fxLabel"
+        } else {
+            "Inactive · Tap to enable"
+        }
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bass_tile)

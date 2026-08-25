@@ -340,7 +340,7 @@ class MainActivity : AppCompatActivity() {
 
             binding.btnEarbreak.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.danger))
             binding.btnEarbreak.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-            binding.btnEarbreak.text = "⚡ EARBREAK ACTIVE · 15/10"
+            binding.btnEarbreak.text = "Earbreak Active"
             binding.btnEarbreak.strokeWidth = 0
         } else {
             binding.labelLevel.text = "Level ${level / 100}/10"
@@ -350,7 +350,7 @@ class MainActivity : AppCompatActivity() {
 
             binding.btnEarbreak.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.danger_surface))
             binding.btnEarbreak.setTextColor(ContextCompat.getColor(this, R.color.danger))
-            binding.btnEarbreak.text = "⚡ Earbreak · 15/10"
+            binding.btnEarbreak.text = "Earbreak"
             binding.btnEarbreak.strokeWidth = (1.5f * resources.displayMetrics.density).toInt()
         }
 

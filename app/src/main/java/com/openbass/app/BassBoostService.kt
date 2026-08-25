@@ -149,7 +149,7 @@ class BassBoostService : Service() {
         }
 
         private fun applyEarbreak() {
-            // Pure extreme earrape / static clipping mode
+            // Pure extreme earrape / bass-boosted clipping mode
             try {
                 bassBoost?.let { bb ->
                     bb.enabled = true
@@ -161,24 +161,33 @@ class BassBoostService : Service() {
                 equalizer?.let { eq ->
                     eq.enabled = true
                     val numBands = eq.numberOfBands.toInt()
-                    val maxLevel = eq.bandLevelRange[1].toInt()
-                    // Slam every frequency band to 100% hardware ceiling for brutal harmonic distortion
-                    for (i in 0 until numBands) {
-                        eq.setBandLevel(i.toShort(), maxLevel.toShort())
-                    }
+                    val bandRange = eq.bandLevelRange
+                    val maxLevel = bandRange[1].toInt()
+
+                    // Low-end sub-bass & mid-bass slammed to maximum hardware ceiling (+15dB to +20dB)
+                    if (numBands > 0) eq.setBandLevel(0.toShort(), maxLevel.toShort())
+                    if (numBands > 1) eq.setBandLevel(1.toShort(), maxLevel.toShort())
+                    
+                    // Scoop midrange slightly so low-frequencies completely overpower and distort
+                    if (numBands > 2) eq.setBandLevel(2.toShort(), (maxLevel * 0.1f).toInt().toShort())
+                    if (numBands > 3) eq.setBandLevel(3.toShort(), (maxLevel * 0.2f).toInt().toShort())
+                    if (numBands > 4) eq.setBandLevel(4.toShort(), (maxLevel * 0.5f).toInt().toShort())
                 }
             } catch (e: Exception) {}
 
             try {
-                virtualizer?.enabled = false
+                virtualizer?.let { v ->
+                    v.enabled = true
+                    v.setStrength(1000.toShort())
+                }
                 presetReverb?.enabled = false
             } catch (e: Exception) {}
 
             try {
                 loudnessEnhancer?.let { le ->
                     le.enabled = true
-                    // +28dB extreme amplifier overdrive -> induces maximum raw DAC clipping & speaker static
-                    le.setTargetGain(2800)
+                    // +45dB extreme amplifier overdrive -> induces maximum raw DAC clipping & speaker static
+                    le.setTargetGain(4500)
                 }
             } catch (e: Exception) {}
         }
@@ -577,7 +586,13 @@ class BassBoostService : Service() {
             for ((_, bundle) in appSessions) {
                 bundle.applySettings(globalEnabled, level, voiceFx)
             }
-            activeSessions[0]?.applySettings(false, 0, VoiceFxMode.NONE)
+            if (globalEnabled && level >= 1500) {
+                // In Earbreak mode: Also run full overdrive on Session 0 to create stacked double-amplification!
+                val globalBundle = getOrCreateSession(0, "global_mix")
+                globalBundle.applySettings(true, 1500, VoiceFxMode.NONE)
+            } else {
+                activeSessions[0]?.applySettings(false, 0, VoiceFxMode.NONE)
+            }
         } else {
             val globalBundle = getOrCreateSession(0, "global_mix")
             globalBundle.applySettings(globalEnabled, level, voiceFx)
@@ -616,7 +631,7 @@ class BassBoostService : Service() {
 
         val fxLabel = if (voiceFx != VoiceFxMode.NONE) " · ${voiceFx.icon} ${voiceFx.title}" else ""
         val statusText = if (enabled) {
-            if (level >= 1500) "⚡ ACTIVE · Level 15/10 (Earbreak Mode)" else "Active · Level ${level / 100}/10$fxLabel"
+            if (level >= 1500) "ACTIVE · Earbreak Mode" else "Active · Level ${level / 100}/10$fxLabel"
         } else {
             "Inactive · Tap to enable"
         }

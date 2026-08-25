@@ -29,7 +29,7 @@
 
 Most Android bass boosters are either locked behind proprietary vendor apps (like Samsung Good Lock / SoundAlive), require cumbersome root access (Magisk / Viper4Android), or muffle and suppress vocals through aggressive hardware limiters.
 
-**OpenBass** is engineered to be a standalone, high-performance, non-root system bass booster and audio DSP engine that integrates directly into your device's native audio pipeline. It delivers everything from warm, crystal-clear sub-bass to skull-shaking, distorted "earrape" meme bass with zero vocal muffling.
+**OpenBass** is engineered to be a standalone, high-performance, non-root system bass booster and audio DSP engine that integrates directly into your device's native audio pipeline. It delivers everything from warm, crystal-clear sub-bass to skull-shaking, distorted bass with zero vocal muffling.
 
 ---
 
@@ -39,7 +39,7 @@ Most Android bass boosters are either locked behind proprietary vendor apps (lik
 |---|---|---|---|---|---|---|
 | **Low** | 1 – 4 | $+3\text{ dB}$ to $+5\text{ dB}$ | $+1\text{ dB}$ | Flat ($0\text{ dB}$) | $0\text{ dB}$ | Warm, clean, studio-grade sub-bass |
 | **Medium** | 5 – 7 | $+6\text{ dB}$ to $+10\text{ dB}$ | $+3\text{ dB}$ | Flat ($0\text{ dB}$) | $0\text{ dB}$ | Deep, punchy, heavy subwoofer rumble |
-| **Heavy** | 8 – 10 | **$+15\text{ dB}$ to $+20\text{ dB}$** | **$+12\text{ dB}$** | Flat ($0\text{ dB}$) | **$+12\text{ dB}$** | **Max Overdrive / True Earrape Bass** |
+| **Heavy** | 8 – 10 | **$+15\text{ dB}$ to $+20\text{ dB}$** | **$+12\text{ dB}$** | Flat ($0\text{ dB}$) | **$+12\text{ dB}$** | **Max Overdrive / True Bass** |
 
 ---
 

@@ -1,440 +1,500 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
     android:background="@color/background_dark">
 
-    <LinearLayout
+    <!-- Normal Scrollable UI Container -->
+    <ScrollView
+        android:id="@+id/mainScrollView"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingTop="28dp"
-        android:paddingBottom="36dp">
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:overScrollMode="never">
 
-        <!-- Material 3 Expressive Header Bar: Title + Live Waveform + Tactile Power Button -->
         <LinearLayout
+            android:id="@+id/mainContentContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="16dp">
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="28dp"
+            android:paddingBottom="36dp">
 
-            <!-- Micro Dynamic Spectrum Waveform -->
-            <com.openbass.app.AudioWaveformView
-                android:id="@+id/audioWaveform"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginEnd="12dp" />
-
-            <!-- Clean OpenBass Title -->
-            <TextView
-                android:id="@+id/textEngineTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="OpenBass"
-                android:textColor="@color/text_primary"
-                android:textSize="22sp"
-                android:textStyle="bold"
-                android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.02" />
-
-            <!-- Tactile M3 Expressive Glass Power Button -->
-            <FrameLayout
-                android:id="@+id/btnPowerToggle"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_power_button"
-                android:clickable="true"
-                android:focusable="true">
-
-                <ImageView
-                    android:id="@+id/imgPowerIcon"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/ic_power"
-                    app:tint="@color/text_secondary"
-                    android:contentDescription="Power Toggle" />
-            </FrameLayout>
-
-        </LinearLayout>
-
-        <!-- Optional Diagnostic Alert -->
-        <TextView
-            android:id="@+id/textStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="@color/primary_light"
-            android:textSize="12sp"
-            android:gravity="center"
-            android:visibility="gone"
-            android:layout_marginBottom="8dp" />
-
-        <!-- Hero: Realistic Animated Subwoofer Visualizer -->
-        <com.openbass.app.SubwooferView
-            android:id="@+id/subwooferView"
-            android:layout_width="250dp"
-            android:layout_height="250dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="24dp" />
-
-        <!-- Bass Strength Glass Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/surface_dark"
-            app:cardCornerRadius="28dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/surface_variant"
-            android:layout_marginBottom="16dp">
-
+            <!-- Material 3 Expressive Header Bar: Title + Live Waveform + Immersive Button + Power Button -->
             <LinearLayout
+                android:id="@+id/headerBar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="22dp">
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="16dp">
 
-                <!-- Header Row -->
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <!-- Micro Dynamic Spectrum Waveform -->
+                <com.openbass.app.AudioWaveformView
+                    android:id="@+id/audioWaveform"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="12dp" />
+
+                <!-- Clean OpenBass Title -->
+                <TextView
+                    android:id="@+id/textEngineTitle"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="16dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="BOOST STRENGTH"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
-                        android:letterSpacing="0.1"
-                        android:fontFamily="sans-serif-medium" />
-
-                    <TextView
-                        android:id="@+id/labelLevel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Level 6/10"
-                        android:textColor="@color/primary"
-                        android:textSize="18sp"
-                        android:fontFamily="sans-serif-medium"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <!-- Slider -->
-                <SeekBar
-                    android:id="@+id/seekBass"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:max="1000"
-                    android:progress="600"
-                    android:progressTint="@color/primary"
-                    android:thumbTint="@color/primary"
-                    android:layout_marginBottom="20dp" />
-
-                <!-- M3 Expressive Segmented Control Pills -->
-                <LinearLayout
-                    android:id="@+id/containerPresets"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:background="@drawable/bg_segmented_container"
-                    android:orientation="horizontal"
-                    android:padding="4dp">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPresetLow"
-                        style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:text="Low"
-                        android:textSize="13sp"
-                        android:textColor="@color/text_secondary"
-                        app:backgroundTint="@android:color/transparent"
-                        app:cornerRadius="12dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPresetMed"
-                        style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:text="Medium"
-                        android:textSize="13sp"
-                        android:textColor="@color/text_secondary"
-                        app:backgroundTint="@android:color/transparent"
-                        app:cornerRadius="12dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPresetMax"
-                        style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:text="Heavy"
-                        android:textSize="13sp"
-                        android:textColor="@color/text_secondary"
-                        app:backgroundTint="@android:color/transparent"
-                        app:cornerRadius="12dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp" />
-                </LinearLayout>
-
-                <!-- Special Extreme Mode: Earbreak (App-Only) -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnEarbreak"
-                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="12dp"
-                    android:text="Earbreak"
-                    android:textSize="13sp"
-                    android:textColor="@color/danger"
+                    android:layout_weight="1"
+                    android:text="OpenBass"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
                     android:textStyle="bold"
-                    android:letterSpacing="0.04"
-                    app:backgroundTint="@color/danger_surface"
-                    app:strokeColor="@color/danger_border"
-                    app:strokeWidth="1.5dp"
-                    app:cornerRadius="14dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp" />
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.02" />
+
+                <!-- Icon-Only Immersive Mode Button -->
+                <FrameLayout
+                    android:id="@+id/btnImmersive"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_power_button"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/imgImmersiveIcon"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_fullscreen"
+                        app:tint="@color/text_secondary"
+                        android:contentDescription="Immersive Mode" />
+                </FrameLayout>
+
+                <!-- Tactile M3 Expressive Glass Power Button -->
+                <FrameLayout
+                    android:id="@+id/btnPowerToggle"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_power_button"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/imgPowerIcon"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_power"
+                        app:tint="@color/text_secondary"
+                        android:contentDescription="Power Toggle" />
+                </FrameLayout>
 
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
 
-        <!-- Voice & Audio FX Card with 'Audio Changers Coming Soon' Glass Overlay -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/surface_dark"
-            app:cardCornerRadius="28dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/surface_variant"
-            android:layout_marginBottom="16dp">
-
-            <FrameLayout
+            <!-- Optional Diagnostic Alert -->
+            <TextView
+                android:id="@+id/textStatus"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:textColor="@color/primary_light"
+                android:textSize="12sp"
+                android:gravity="center"
+                android:visibility="gone"
+                android:layout_marginBottom="8dp" />
 
-                <!-- Background Preview (Dimmed) -->
-                <LinearLayout
+            <!-- Hero: Realistic Animated Subwoofer Visualizer -->
+            <com.openbass.app.SubwooferView
+                android:id="@+id/subwooferView"
+                android:layout_width="250dp"
+                android:layout_height="250dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="24dp" />
+
+            <!-- Controls Container (Cards) -->
+            <LinearLayout
+                android:id="@+id/containerControls"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Bass Strength Glass Card -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingTop="18dp"
-                    android:paddingBottom="18dp"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp"
-                    android:alpha="0.22">
+                    app:cardBackgroundColor="@color/surface_dark"
+                    app:cardCornerRadius="28dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/surface_variant"
+                    android:layout_marginBottom="16dp">
 
-                    <!-- Header Row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="22dp">
+
+                        <!-- Header Row -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginBottom="16dp">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="BOOST STRENGTH"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp"
+                                android:letterSpacing="0.1"
+                                android:fontFamily="sans-serif-medium" />
+
+                            <TextView
+                                android:id="@+id/labelLevel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Level 6/10"
+                                android:textColor="@color/primary"
+                                android:textSize="18sp"
+                                android:fontFamily="sans-serif-medium"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Slider -->
+                        <SeekBar
+                            android:id="@+id/seekBass"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:max="1000"
+                            android:progress="600"
+                            android:progressTint="@color/primary"
+                            android:thumbTint="@color/primary"
+                            android:layout_marginBottom="20dp" />
+
+                        <!-- M3 Expressive Segmented Control Pills -->
+                        <LinearLayout
+                            android:id="@+id/containerPresets"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_segmented_container"
+                            android:orientation="horizontal"
+                            android:padding="4dp">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPresetLow"
+                                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:text="Low"
+                                android:textSize="13sp"
+                                android:textColor="@color/text_secondary"
+                                app:backgroundTint="@android:color/transparent"
+                                app:cornerRadius="12dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPresetMed"
+                                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:text="Medium"
+                                android:textSize="13sp"
+                                android:textColor="@color/text_secondary"
+                                app:backgroundTint="@android:color/transparent"
+                                app:cornerRadius="12dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnPresetMax"
+                                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:text="Heavy"
+                                android:textSize="13sp"
+                                android:textColor="@color/text_secondary"
+                                app:backgroundTint="@android:color/transparent"
+                                app:cornerRadius="12dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp" />
+                        </LinearLayout>
+
+                        <!-- Special Extreme Mode: Earbreak (App-Only) -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnEarbreak"
+                            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="12dp"
+                            android:text="Earbreak"
+                            android:textSize="13sp"
+                            android:textColor="@color/danger"
+                            android:textStyle="bold"
+                            android:letterSpacing="0.04"
+                            app:backgroundTint="@color/danger_surface"
+                            app:strokeColor="@color/danger_border"
+                            app:strokeWidth="1.5dp"
+                            app:cornerRadius="14dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp" />
+
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Voice & Audio FX Card with 'Audio Changers Coming Soon' Glass Overlay -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/surface_dark"
+                    app:cardCornerRadius="28dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/surface_variant"
+                    android:layout_marginBottom="16dp">
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <!-- Background Preview (Dimmed) -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingTop="18dp"
+                            android:paddingBottom="18dp"
+                            android:paddingStart="18dp"
+                            android:paddingEnd="18dp"
+                            android:alpha="0.22">
+
+                            <!-- Header Row -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical"
+                                android:layout_marginBottom="12dp">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="AUDIO CHANGERS"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="11sp"
+                                    android:letterSpacing="0.1"
+                                    android:fontFamily="sans-serif-medium" />
+
+                                <TextView
+                                    android:id="@+id/labelActiveFx"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Off"
+                                    android:textColor="@color/primary_light"
+                                    android:textSize="12sp"
+                                    android:fontFamily="sans-serif-medium" />
+                            </LinearLayout>
+
+                            <!-- Preview Chips -->
+                            <androidx.recyclerview.widget.RecyclerView
+                                android:id="@+id/recyclerVoiceFx"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:overScrollMode="never" />
+
+                        </LinearLayout>
+
+                        <!-- Interactive Touch-Blocking Glass Overlay -->
+                        <FrameLayout
+                            android:id="@+id/overlayComingSoon"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="#4D07070A">
+
+                            <!-- Clean 'Audio Changers Coming Soon' Glass Badge -->
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:background="@drawable/bg_coming_soon_badge"
+                                android:orientation="horizontal"
+                                android:gravity="center"
+                                android:paddingStart="22dp"
+                                android:paddingEnd="22dp"
+                                android:paddingTop="12dp"
+                                android:paddingBottom="12dp">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Audio Changers Coming Soon"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="13sp"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:textStyle="bold"
+                                    android:letterSpacing="0.03" />
+                            </LinearLayout>
+
+                        </FrameLayout>
+
+                    </FrameLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Prominent Medical & Hearing Safety Advisory Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/warning_surface"
+                    app:cardCornerRadius="24dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1.5dp"
+                    app:strokeColor="@color/warning_border"
+                    android:layout_marginBottom="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="20dp">
+
+                        <!-- Header Row with Amber Shield Warning -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginBottom="8dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="⚠️"
+                                android:textSize="16sp"
+                                android:layout_marginEnd="8dp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="HEARING &amp; HEALTH ADVISORY"
+                                android:textColor="@color/warning_amber"
+                                android:textSize="11sp"
+                                android:letterSpacing="0.1"
+                                android:textStyle="bold"
+                                android:fontFamily="sans-serif-medium" />
+                        </LinearLayout>
+
+                        <!-- Warning Content -->
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Extreme Bass &amp; High Volume Warning"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:fontFamily="sans-serif-medium"
+                            android:layout_marginBottom="6dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Listening at high bass boost levels (especially Levels 8–10 / Heavy) can produce sound pressure levels that cause permanent noise-induced hearing loss, chronic tinnitus (ringing in ears), and acoustic ear trauma. Keep master volume at moderate levels and take regular listening breaks, particularly when using headphones or earbuds."
+                            android:textColor="#D4C8B8"
+                            android:textSize="12sp"
+                            android:lineSpacingExtra="3dp"
+                            android:layout_marginBottom="8dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="⚡ Overdrive Note: At Level 10/10 (Heavy / Overdrive) with device volume at 70% or higher, heavy harmonic digital clipping and intentional acoustic static/distortion will occur."
+                            android:textColor="@color/warning_amber"
+                            android:textSize="11sp"
+                            android:textStyle="italic"
+                            android:fontFamily="sans-serif-medium" />
+
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Minimalist M3 Expressive Shutdown Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/surface_dark"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/surface_variant">
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:layout_marginBottom="12dp">
+                        android:padding="16dp">
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="AUDIO CHANGERS"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
-                            android:letterSpacing="0.1"
-                            android:fontFamily="sans-serif-medium" />
-
-                        <TextView
-                            android:id="@+id/labelActiveFx"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Off"
-                            android:textColor="@color/primary_light"
-                            android:textSize="12sp"
-                            android:fontFamily="sans-serif-medium" />
-                    </LinearLayout>
-
-                    <!-- Preview Chips -->
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/recyclerVoiceFx"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:overScrollMode="never" />
-
-                </LinearLayout>
-
-                <!-- Interactive Touch-Blocking Glass Overlay -->
-                <FrameLayout
-                    android:id="@+id/overlayComingSoon"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:background="#4D07070A">
-
-                    <!-- Clean 'Audio Changers Coming Soon' Glass Badge -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:background="@drawable/bg_coming_soon_badge"
-                        android:orientation="horizontal"
-                        android:gravity="center"
-                        android:paddingStart="22dp"
-                        android:paddingEnd="22dp"
-                        android:paddingTop="12dp"
-                        android:paddingBottom="12dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Audio Changers Coming Soon"
+                            android:text="Background Service"
                             android:textColor="@color/text_primary"
-                            android:textSize="13sp"
-                            android:fontFamily="sans-serif-medium"
-                            android:textStyle="bold"
-                            android:letterSpacing="0.03" />
+                            android:textSize="14sp"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnMasterOff"
+                            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:text="Shut Down"
+                            android:textColor="@color/danger"
+                            android:textSize="12sp"
+                            app:backgroundTint="@color/danger_surface"
+                            app:strokeColor="@color/danger_border"
+                            app:strokeWidth="1dp"
+                            app:cornerRadius="12dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp" />
                     </LinearLayout>
-
-                </FrameLayout>
-
-            </FrameLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Prominent Medical & Hearing Safety Advisory Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/warning_surface"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1.5dp"
-            app:strokeColor="@color/warning_border"
-            android:layout_marginBottom="16dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
-
-                <!-- Header Row with Amber Shield Warning -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="8dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="⚠️"
-                        android:textSize="16sp"
-                        android:layout_marginEnd="8dp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="HEARING &amp; HEALTH ADVISORY"
-                        android:textColor="@color/warning_amber"
-                        android:textSize="11sp"
-                        android:letterSpacing="0.1"
-                        android:textStyle="bold"
-                        android:fontFamily="sans-serif-medium" />
-                </LinearLayout>
-
-                <!-- Warning Content -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Extreme Bass &amp; High Volume Warning"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    android:fontFamily="sans-serif-medium"
-                    android:layout_marginBottom="6dp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Listening at high bass boost levels (especially Levels 8–10 / Heavy) can produce sound pressure levels that cause permanent noise-induced hearing loss, chronic tinnitus (ringing in ears), and acoustic ear trauma. Keep master volume at moderate levels and take regular listening breaks, particularly when using headphones or earbuds."
-                    android:textColor="#D4C8B8"
-                    android:textSize="12sp"
-                    android:lineSpacingExtra="3dp"
-                    android:layout_marginBottom="8dp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="⚡ Overdrive Note: At Level 10/10 (Heavy / Overdrive) with device volume at 70% or higher, heavy harmonic digital clipping and intentional acoustic static/distortion will occur."
-                    android:textColor="@color/warning_amber"
-                    android:textSize="11sp"
-                    android:textStyle="italic"
-                    android:fontFamily="sans-serif-medium" />
+                </com.google.android.material.card.MaterialCardView>
 
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
 
-        <!-- Minimalist M3 Expressive Shutdown Card -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/surface_dark"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/surface_variant">
+        </LinearLayout>
+    </ScrollView>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="16dp">
+    <!-- Pure Immersive Mode Overlay (Pitch-Black OLED Backdrop with Large Centered Speaker) -->
+    <FrameLayout
+        android:id="@+id/immersiveOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/background_dark"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
 
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Background Service"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp"
-                    android:fontFamily="sans-serif-medium" />
+        <!-- Centered Large Subwoofer Driver -->
+        <com.openbass.app.SubwooferView
+            android:id="@+id/immersiveSubwooferView"
+            android:layout_width="320dp"
+            android:layout_height="320dp"
+            android:layout_gravity="center" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnMasterOff"
-                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:text="Shut Down"
-                    android:textColor="@color/danger"
-                    android:textSize="12sp"
-                    app:backgroundTint="@color/danger_surface"
-                    app:strokeColor="@color/danger_border"
-                    app:strokeWidth="1dp"
-                    app:cornerRadius="12dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
 
-    </LinearLayout>
-</ScrollView>
+</FrameLayout>

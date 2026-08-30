@@ -553,6 +553,13 @@ class BassBoostService : Service() {
     }
 
     private fun getOrCreateSession(sessionId: Int, packageName: String): SessionBundle {
+        // Prevent unbounded memory/effect growth (limit to max 5 sessions)
+        if (activeSessions.size > 5 && !activeSessions.containsKey(sessionId)) {
+            val oldestKey = activeSessions.keys.firstOrNull { it != 0 }
+            if (oldestKey != null) {
+                activeSessions.remove(oldestKey)?.release()
+            }
+        }
         return activeSessions.computeIfAbsent(sessionId) {
             Log.d(TAG, "Creating DSP bundle for session $sessionId ($packageName)")
             SessionBundle(sessionId, packageName)
@@ -599,11 +606,21 @@ class BassBoostService : Service() {
         }
 
         // Post persistent ongoing foreground notification
-        val notification = buildNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-        } else {
-            startForeground(NOTIF_ID, notification)
+        try {
+            val notification = buildNotification()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            } else {
+                startForeground(NOTIF_ID, notification)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Typed startForeground fallback: ${e.message}")
+            try {
+                val notification = buildNotification()
+                startForeground(NOTIF_ID, notification)
+            } catch (e2: Exception) {
+                Log.e(TAG, "Untyped startForeground fallback failed: ${e2.message}")
+            }
         }
 
         BassTileService.requestListeningStateUpdate(this)
@@ -621,12 +638,6 @@ class BassBoostService : Service() {
         val openAppIntent = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val restoreIntent = PendingIntent.getBroadcast(
-            this, 99,
-            Intent(this, NotificationRestoreReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         val fxLabel = if (voiceFx != VoiceFxMode.NONE) " · ${voiceFx.icon} ${voiceFx.title}" else ""
@@ -650,10 +661,6 @@ class BassBoostService : Service() {
             .addAction(R.drawable.ic_minus, "− Decrease", decreaseIntent)
             .addAction(R.drawable.ic_power, if (enabled) "Turn off" else "Turn on", toggleIntent)
             .addAction(R.drawable.ic_plus, "+ Increase", increaseIntent)
-
-        if (enabled) {
-            builder.setDeleteIntent(restoreIntent)
-        }
 
         val notification = builder.build()
         notification.flags = notification.flags or Notification.FLAG_ONGOING_EVENT or Notification.FLAG_NO_CLEAR
@@ -682,11 +689,25 @@ class BassBoostService : Service() {
                 playbackCallback = object : AudioManager.AudioPlaybackCallback() {
                     override fun onPlaybackConfigChanged(configs: List<AudioPlaybackConfiguration>) {
                         super.onPlaybackConfigChanged(configs)
-                        for (config in configs) {
-                            val sessionId = extractSessionId(config)
-                            if (sessionId != null && sessionId > 0) {
-                                attachSession(sessionId, "active_playback")
+                        try {
+                            val activeSessionIds = configs.mapNotNull { extractSessionId(it) }.filter { it > 0 }.toSet()
+
+                            // Prune dead sessions no longer actively playing
+                            val deadSessions = activeSessions.keys.filter { it > 0 && it !in activeSessionIds }
+                            for (deadId in deadSessions) {
+                                activeSessions.remove(deadId)?.release()
                             }
+
+                            for (sessionId in activeSessionIds) {
+                                val bundle = getOrCreateSession(sessionId, "active_playback")
+                                val globalEnabled = isEnabled(this@BassBoostService)
+                                val level = currentLevel(this@BassBoostService)
+                                val voiceFx = currentVoiceFx(this@BassBoostService)
+                                bundle.applySettings(globalEnabled, level, voiceFx)
+                            }
+                            applyAllEffects()
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Playback config update error: ${e.message}")
                         }
                     }
                 }

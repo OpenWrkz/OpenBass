@@ -10,12 +10,16 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.view.animation.OvershootInterpolator
 import android.widget.SeekBar
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
@@ -28,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: SharedPreferences
     private lateinit var voiceFxAdapter: VoiceFxAdapter
     private var isUpdatingUi = false
+    private var isImmersiveMode = false
 
     // Real-time synchronization listener: immediately updates UI when changed via notification or QS Tile
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
@@ -57,6 +62,7 @@ class MainActivity : AppCompatActivity() {
         prefs = getSharedPreferences(BassBoostService.PREFS_NAME, Context.MODE_PRIVATE)
         prefs.registerOnSharedPreferenceChangeListener(prefListener)
 
+        setupBackPressHandler()
         checkMandatoryNotificationPermission()
         handleIncomingSession(intent)
         setupVoiceFxRecycler()
@@ -64,6 +70,19 @@ class MainActivity : AppCompatActivity() {
         syncUiWithPreferences()
 
         ensureServiceNotificationAlive()
+    }
+
+    private fun setupBackPressHandler() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (isImmersiveMode) {
+                    exitImmersiveMode()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -166,6 +185,31 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
+        // Icon-Only Immersive Mode Button
+        binding.btnImmersive.setOnClickListener {
+            binding.btnImmersive.animate()
+                .scaleX(0.90f).scaleY(0.90f)
+                .setDuration(70)
+                .withEndAction {
+                    binding.btnImmersive.animate()
+                        .scaleX(1.0f).scaleY(1.0f)
+                        .setDuration(150)
+                        .setInterpolator(OvershootInterpolator(1.5f))
+                        .start()
+                }.start()
+
+            enterImmersiveMode()
+        }
+
+        // Tap anywhere on immersive overlay to seamlessly exit
+        binding.immersiveOverlay.setOnClickListener {
+            exitImmersiveMode()
+        }
+
+        binding.immersiveSubwooferView.setOnClickListener {
+            exitImmersiveMode()
+        }
+
         // Material 3 Expressive Tactile Power Button
         binding.btnPowerToggle.setOnClickListener {
             binding.btnPowerToggle.animate()
@@ -183,7 +227,7 @@ class MainActivity : AppCompatActivity() {
             toggleBoost(newEnabled)
         }
 
-        // Tap on Subwoofer speaker toggles Bass Boost with tactile spring bounce
+        // Tap on Subwoofer speaker in normal mode toggles Bass Boost with tactile spring bounce
         binding.subwooferView.setOnClickListener {
             binding.subwooferView.animate()
                 .scaleX(0.94f).scaleY(0.94f)
@@ -218,6 +262,9 @@ class MainActivity : AppCompatActivity() {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 binding.labelLevel.text = "Level ${progress / 100}/10"
                 binding.subwooferView.setBoostState(BassBoostService.isEnabled(this@MainActivity), progress)
+                if (isImmersiveMode) {
+                    binding.immersiveSubwooferView.setBoostState(BassBoostService.isEnabled(this@MainActivity), progress)
+                }
                 updateSegmentedControlState(progress)
 
                 if (fromUser && BassBoostService.isEnabled(this@MainActivity)) {
@@ -265,6 +312,59 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun enterImmersiveMode() {
+        isImmersiveMode = true
+
+        val enabled = BassBoostService.isEnabled(this)
+        val level = BassBoostService.currentLevel(this)
+        binding.immersiveSubwooferView.setBoostState(enabled, level)
+
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+
+        binding.immersiveOverlay.apply {
+            alpha = 0f
+            visibility = View.VISIBLE
+            animate()
+                .alpha(1f)
+                .setDuration(220)
+                .start()
+        }
+
+        binding.immersiveSubwooferView.apply {
+            scaleX = 0.85f
+            scaleY = 0.85f
+            animate()
+                .scaleX(1.0f)
+                .scaleY(1.0f)
+                .setDuration(280)
+                .setInterpolator(OvershootInterpolator(1.4f))
+                .start()
+        }
+
+        Toast.makeText(this, "Tap anywhere to exit fullscreen", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun exitImmersiveMode() {
+        if (!isImmersiveMode) return
+        isImmersiveMode = false
+
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            show(WindowInsetsCompat.Type.systemBars())
+        }
+
+        binding.immersiveOverlay.animate()
+            .alpha(0f)
+            .setDuration(180)
+            .withEndAction {
+                binding.immersiveOverlay.visibility = View.GONE
+                syncUiWithPreferences()
+            }
+            .start()
+    }
+
     private fun animatePresetClick(button: MaterialButton) {
         button.animate()
             .scaleX(0.94f).scaleY(0.94f)
@@ -298,6 +398,9 @@ class MainActivity : AppCompatActivity() {
         binding.labelLevel.text = "Level ${level / 100}/10"
 
         binding.subwooferView.setBoostState(BassBoostService.isEnabled(this), level)
+        if (isImmersiveMode) {
+            binding.immersiveSubwooferView.setBoostState(BassBoostService.isEnabled(this), level)
+        }
         updateSegmentedControlState(level)
 
         prefs.edit().putInt(BassBoostService.KEY_LEVEL, level).apply()
@@ -337,6 +440,9 @@ class MainActivity : AppCompatActivity() {
             binding.labelLevel.setTextColor(ContextCompat.getColor(this, R.color.danger))
             binding.seekBass.progress = 1000
             binding.subwooferView.setBoostState(enabled, 1500)
+            if (isImmersiveMode) {
+                binding.immersiveSubwooferView.setBoostState(enabled, 1500)
+            }
 
             binding.btnEarbreak.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.danger))
             binding.btnEarbreak.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
@@ -347,6 +453,9 @@ class MainActivity : AppCompatActivity() {
             binding.labelLevel.setTextColor(ContextCompat.getColor(this, R.color.primary))
             binding.seekBass.progress = level.coerceAtMost(1000)
             binding.subwooferView.setBoostState(enabled, level)
+            if (isImmersiveMode) {
+                binding.immersiveSubwooferView.setBoostState(enabled, level)
+            }
 
             binding.btnEarbreak.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.danger_surface))
             binding.btnEarbreak.setTextColor(ContextCompat.getColor(this, R.color.danger))

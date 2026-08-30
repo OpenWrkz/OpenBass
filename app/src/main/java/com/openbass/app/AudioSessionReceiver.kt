@@ -13,7 +13,7 @@ import androidx.core.content.ContextCompat
  *
  * When an app begins playback, it broadcasts OPEN_AUDIO_EFFECT_CONTROL_SESSION
  * with its unique audio session ID. We capture that session and apply our
- * BassBoost + Equalizer bass shelf directly to its audio output stream.
+ * DSP chain directly to its audio output stream without crashing if backgrounded.
  */
 class AudioSessionReceiver : BroadcastReceiver() {
 
@@ -32,22 +32,31 @@ class AudioSessionReceiver : BroadcastReceiver() {
             return
         }
 
-        when (action) {
-            AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION -> {
-                val serviceIntent = Intent(context, BassBoostService::class.java).apply {
-                    this.action = BassBoostService.ACTION_ATTACH_SESSION
-                    putExtra(BassBoostService.EXTRA_SESSION_ID, sessionId)
-                    putExtra(BassBoostService.EXTRA_PACKAGE_NAME, packageName)
+        // Only start/attach if BassBoost is actively enabled by the user
+        if (!BassBoostService.isEnabled(context) && action == AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION) {
+            return
+        }
+
+        try {
+            when (action) {
+                AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION -> {
+                    val serviceIntent = Intent(context, BassBoostService::class.java).apply {
+                        this.action = BassBoostService.ACTION_ATTACH_SESSION
+                        putExtra(BassBoostService.EXTRA_SESSION_ID, sessionId)
+                        putExtra(BassBoostService.EXTRA_PACKAGE_NAME, packageName)
+                    }
+                    ContextCompat.startForegroundService(context, serviceIntent)
                 }
-                ContextCompat.startForegroundService(context, serviceIntent)
-            }
-            AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> {
-                val serviceIntent = Intent(context, BassBoostService::class.java).apply {
-                    this.action = BassBoostService.ACTION_DETACH_SESSION
-                    putExtra(BassBoostService.EXTRA_SESSION_ID, sessionId)
+                AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> {
+                    val serviceIntent = Intent(context, BassBoostService::class.java).apply {
+                        this.action = BassBoostService.ACTION_DETACH_SESSION
+                        putExtra(BassBoostService.EXTRA_SESSION_ID, sessionId)
+                    }
+                    ContextCompat.startForegroundService(context, serviceIntent)
                 }
-                ContextCompat.startForegroundService(context, serviceIntent)
             }
+        } catch (e: Exception) {
+            Log.w(TAG, "Cannot start foreground service from receiver (Android 12+ FGS guard): ${e.message}")
         }
     }
 }

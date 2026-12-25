@@ -20,7 +20,7 @@ Thanks for contributing to OpenBass.
 - Node.js 18+ and Rust (`rustup` + `cargo`)
 - Build checks:
   - `npm run build` in `windows/`
-  - `cargo check` in `windows/src-tauri/`
+  - `cargo test` in `windows/src-tauri/`. The audio maths and config handling are tested on any OS.
 
 ## Pull requests
 

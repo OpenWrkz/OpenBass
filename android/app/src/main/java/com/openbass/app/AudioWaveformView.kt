@@ -29,7 +29,7 @@ class AudioWaveformView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
 
-    private val colorActive = Color.parseColor("#00E5FF")
+    private val colorActive = Color.parseColor("#4FD1E8")
     private val colorInactive = Color.parseColor("#484850")
 
     private val barRect = RectF()

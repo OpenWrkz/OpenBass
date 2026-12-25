@@ -151,10 +151,9 @@
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="BOOST STRENGTH"
+                                android:text="Boost strength"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.1"
+                                android:textSize="13sp"
                                 android:fontFamily="sans-serif-medium" />
 
                             <TextView
@@ -291,10 +290,9 @@
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="AUDIO CHANGERS"
+                                    android:text="Audio changers"
                                     android:textColor="@color/text_secondary"
-                                    android:textSize="11sp"
-                                    android:letterSpacing="0.1"
+                                    android:textSize="13sp"
                                     android:fontFamily="sans-serif-medium" />
 
                                 <TextView
@@ -324,7 +322,7 @@
                             android:layout_height="match_parent"
                             android:clickable="true"
                             android:focusable="true"
-                            android:background="#4D07070A">
+                            android:background="#4D0E0F11">
 
                             <!-- Clean 'Audio Changers Coming Soon' Glass Badge -->
                             <LinearLayout
@@ -342,7 +340,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Audio Changers Coming Soon"
+                                    android:text="Coming soon"
                                     android:textColor="@color/text_primary"
                                     android:textSize="13sp"
                                     android:fontFamily="sans-serif-medium"
@@ -380,20 +378,13 @@
                             android:gravity="center_vertical"
                             android:layout_marginBottom="8dp">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="⚠️"
-                                android:textSize="16sp"
-                                android:layout_marginEnd="8dp" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="HEARING &amp; HEALTH ADVISORY"
+                                android:text="Hearing safety"
                                 android:textColor="@color/warning_amber"
-                                android:textSize="11sp"
-                                android:letterSpacing="0.1"
+                                android:textSize="13sp"
                                 android:textStyle="bold"
                                 android:fontFamily="sans-serif-medium" />
                         </LinearLayout>
@@ -402,7 +393,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Extreme Bass &amp; High Volume Warning"
+                            android:text="Strong bass can damage your hearing"
                             android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
@@ -413,7 +404,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="Listening at high bass boost levels (especially Levels 8–10 / Heavy) can produce sound pressure levels that cause permanent noise-induced hearing loss, chronic tinnitus (ringing in ears), and acoustic ear trauma. Keep master volume at moderate levels and take regular listening breaks, particularly when using headphones or earbuds."
-                            android:textColor="#D4C8B8"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12sp"
                             android:lineSpacingExtra="3dp"
                             android:layout_marginBottom="8dp" />
@@ -421,7 +412,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="⚡ Overdrive Note: At Level 10/10 (Heavy / Overdrive) with device volume at 70% or higher, heavy harmonic digital clipping and intentional acoustic static/distortion will occur."
+                            android:text="At Level 10/10 (Heavy / Overdrive) with device volume at 70% or higher, expect heavy clipping and distortion."
                             android:textColor="@color/warning_amber"
                             android:textSize="11sp"
                             android:textStyle="italic"

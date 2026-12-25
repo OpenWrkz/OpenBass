@@ -1,156 +1,122 @@
-use crate::audio_sessions::AudioAppSession;
-use crate::dsp::{CompressorSettings, EqSettings, RealtimeAudioMetrics, SpatialSettings};
-use crate::state::{AppAudioState, SharedState};
+use crate::apo::EqualizerApo;
+use crate::dsp::{chain_response_db, filter_chain, preamp_db, Metrics, Settings};
+use crate::meter::SharedMetrics;
+use parking_lot::Mutex;
+use serde::Serialize;
+use std::path::{Path, PathBuf};
 use tauri::State;
 
-#[tauri::command]
-pub fn get_audio_state(state: State<'_, SharedState>) -> AppAudioState {
-    let s = state.read();
-    AppAudioState {
-        is_enabled: s.is_enabled,
-        boost_level: s.boost_level,
-        is_earbreak: s.is_earbreak,
-        eq: s.eq.clone(),
-        compressor: s.compressor.clone(),
-        spatial: s.spatial.clone(),
+pub struct AppState {
+    pub settings: Mutex<Settings>,
+    pub settings_file: PathBuf,
+    pub metrics: SharedMetrics,
+}
+
+/// Points on the response curve, log-spaced from 20 Hz to 20 kHz.
+const CURVE_POINTS: usize = 96;
+
+#[derive(Serialize)]
+pub struct Snapshot {
+    settings: Settings,
+    /// Equalizer APO is installed on this PC.
+    engine_installed: bool,
+    /// Equalizer APO is loading OpenBass's file.
+    engine_connected: bool,
+    preamp_db: f32,
+    /// Gain in dB before the preamp, for drawing the curve.
+    curve: Vec<f32>,
+}
+
+fn snapshot(settings: Settings) -> Snapshot {
+    // Show the shape even while switched off, so it can be set up first.
+    let chain = filter_chain(&Settings { enabled: true, ..settings.clone() });
+    let engine = EqualizerApo::detect();
+    Snapshot {
+        engine_installed: engine.is_some(),
+        engine_connected: engine.is_some_and(|e| e.is_connected()),
+        preamp_db: preamp_db(&chain),
+        curve: (0..CURVE_POINTS)
+            .map(|i| 20.0 * 1000f32.powf(i as f32 / (CURVE_POINTS - 1) as f32))
+            .map(|hz| chain_response_db(&chain, hz))
+            .collect(),
+        settings,
     }
 }
 
-#[tauri::command]
-pub fn set_boost_enabled(enabled: bool, state: State<'_, SharedState>) -> AppAudioState {
-    let mut s = state.write();
-    s.is_enabled = enabled;
-    if !enabled && s.is_earbreak {
-        s.is_earbreak = false;
+pub fn load_settings(file: &Path) -> Settings {
+    std::fs::read_to_string(file)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Settings>(&text).ok())
+        .unwrap_or_default()
+        .sanitized()
+}
+
+fn save_settings(file: &Path, settings: &Settings) -> Result<(), String> {
+    if let Some(dir) = file.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("Couldn't save your settings: {e}"))?;
     }
-    let boost_val = s.boost_level * 100;
-    let is_eb = s.is_earbreak;
-    s.dsp_engine.update_bass_boost(boost_val, is_eb);
+    let text = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
+    std::fs::write(file, text).map_err(|e| format!("Couldn't save your settings: {e}"))
+}
 
-    // Push enable/disable to all enabled sessions
-    let master = s.boost_level;
-    let is_on = s.is_enabled;
-    s.session_registry.apply_master_level(master, is_on);
+#[tauri::command]
+pub fn get_snapshot(state: State<'_, AppState>) -> Snapshot {
+    snapshot(state.settings.lock().clone())
+}
 
-    AppAudioState {
-        is_enabled: s.is_enabled,
-        boost_level: s.boost_level,
-        is_earbreak: s.is_earbreak,
-        eq: s.eq.clone(),
-        compressor: s.compressor.clone(),
-        spatial: s.spatial.clone(),
+/// Save new settings and apply them to the PC's sound.
+#[tauri::command]
+pub fn apply_settings(settings: Settings, state: State<'_, AppState>) -> Result<Snapshot, String> {
+    // Held throughout, so two quick changes can't be written out of order.
+    let mut current = state.settings.lock();
+    let mut next = settings.sanitized();
+    match EqualizerApo::detect() {
+        Some(engine) => engine.apply(&next)?,
+        // Nothing can be on without the engine that does the work.
+        None => next.enabled = false,
     }
+    *current = next.clone();
+    save_settings(&state.settings_file, &next)?;
+    Ok(snapshot(next))
 }
 
+/// Switch off and remove every trace of OpenBass from Equalizer APO.
 #[tauri::command]
-pub fn set_boost_level(level: u32, state: State<'_, SharedState>) -> AppAudioState {
-    let mut s = state.write();
-    let normalized = if level > 10 { (level / 100).min(10) } else { level.min(10) };
-    s.boost_level = normalized;
-    s.is_earbreak = false;
-    s.dsp_engine.update_bass_boost(normalized * 100, false);
-
-    // Push new master level to all sessions following master
-    let is_on = s.is_enabled;
-    s.session_registry.apply_master_level(normalized, is_on);
-
-    AppAudioState {
-        is_enabled: s.is_enabled,
-        boost_level: s.boost_level,
-        is_earbreak: s.is_earbreak,
-        eq: s.eq.clone(),
-        compressor: s.compressor.clone(),
-        spatial: s.spatial.clone(),
+pub fn disconnect_engine(state: State<'_, AppState>) -> Result<Snapshot, String> {
+    let mut current = state.settings.lock();
+    if let Some(engine) = EqualizerApo::detect() {
+        engine.disconnect()?;
     }
+    current.enabled = false;
+    save_settings(&state.settings_file, &current)?;
+    Ok(snapshot(current.clone()))
 }
 
 #[tauri::command]
-pub fn set_earbreak_mode(enabled: bool, state: State<'_, SharedState>) -> AppAudioState {
-    let mut s = state.write();
-    s.is_earbreak = enabled;
-    if enabled {
-        s.is_enabled = true;
-        s.dsp_engine.update_bass_boost(1500, true);
-        // Push max (earbreak = level 10) to all enabled sessions
-        s.session_registry.apply_master_level(10, true);
-    } else {
-        let boost_val = s.boost_level * 100;
-        s.dsp_engine.update_bass_boost(boost_val, false);
-        // Restore normal master level
-        let master = s.boost_level;
-        let is_on = s.is_enabled;
-        s.session_registry.apply_master_level(master, is_on);
+pub fn get_metrics(state: State<'_, AppState>) -> Metrics {
+    state.metrics.read().clone()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_survive_a_restart_and_bad_files_do_not_crash() {
+        let file = std::env::temp_dir()
+            .join(format!("openbass-settings-{}", std::process::id()))
+            .join("settings.json");
+        assert_eq!(load_settings(&file), Settings::default());
+
+        let mut settings = Settings { enabled: true, level: 7, ..Default::default() };
+        settings.bands[2] = 4.5;
+        save_settings(&file, &settings).unwrap();
+        assert_eq!(load_settings(&file), settings);
+
+        std::fs::write(&file, r#"{"level": 99}"#).unwrap();
+        assert_eq!(load_settings(&file).level, 10);
+        std::fs::write(&file, "not json").unwrap();
+        assert_eq!(load_settings(&file), Settings::default());
+        let _ = std::fs::remove_dir_all(file.parent().unwrap());
     }
-
-    AppAudioState {
-        is_enabled: s.is_enabled,
-        boost_level: if enabled { 15 } else { s.boost_level },
-        is_earbreak: s.is_earbreak,
-        eq: s.eq.clone(),
-        compressor: s.compressor.clone(),
-        spatial: s.spatial.clone(),
-    }
-}
-
-#[tauri::command]
-pub fn set_eq_band(band_index: usize, gain_db: f32, state: State<'_, SharedState>) -> EqSettings {
-    let mut s = state.write();
-    if band_index < s.eq.bands.len() {
-        s.eq.bands[band_index] = gain_db.clamp(-15.0, 15.0);
-        let settings = s.eq.clone();
-        s.dsp_engine.update_eq(&settings);
-    }
-    s.eq.clone()
-}
-
-#[tauri::command]
-pub fn set_eq_preset(preset_name: String, state: State<'_, SharedState>) -> EqSettings {
-    let mut s = state.write();
-    let bands = match preset_name.to_lowercase().as_str() {
-        "bass head" | "bass_head" => [12.0, 10.0, 7.0, 3.0, 0.0, -1.0, 0.0, 2.0, 4.0, 5.0],
-        "club" | "edm"            => [9.0, 8.0, 5.0, 0.0, -2.0, 0.0, 2.0, 4.0, 6.0, 7.0],
-        "vocal boost" | "vocal"   => [-3.0, -2.0, 0.0, 2.0, 5.0, 6.0, 5.0, 3.0, 1.0, 0.0],
-        "flat" | "reference"      => [0.0; 10],
-        "warm punch" | "warm"     => [8.0, 6.0, 4.0, 2.0, 1.0, 0.0, -1.0, 0.0, 1.0, 2.0],
-        _                         => [0.0; 10],
-    };
-    s.eq.bands = bands;
-    let settings = s.eq.clone();
-    s.dsp_engine.update_eq(&settings);
-    s.eq.clone()
-}
-
-#[tauri::command]
-pub fn set_compressor(settings: CompressorSettings, state: State<'_, SharedState>) -> CompressorSettings {
-    let mut s = state.write();
-    s.compressor = settings.clone();
-    s.compressor.clone()
-}
-
-#[tauri::command]
-pub fn set_spatial(settings: SpatialSettings, state: State<'_, SharedState>) -> SpatialSettings {
-    let mut s = state.write();
-    s.spatial = settings.clone();
-    s.spatial.clone()
-}
-
-#[tauri::command]
-pub fn get_active_audio_sessions(state: State<'_, SharedState>) -> Vec<AudioAppSession> {
-    let mut s = state.write();
-    s.session_registry.enumerate_sessions()
-}
-
-#[tauri::command]
-pub fn set_app_boost(process_id: u32, enabled: bool, level: Option<u32>, state: State<'_, SharedState>) -> bool {
-    let mut s = state.write();
-    let master = s.boost_level;
-    let norm_level = level.map(|l| if l > 10 { l / 100 } else { l });
-    s.session_registry.set_override(process_id, enabled, norm_level, master);
-    true
-}
-
-#[tauri::command]
-pub fn get_realtime_metrics(state: State<'_, SharedState>) -> RealtimeAudioMetrics {
-    let s = state.read();
-    s.loopback_service.get_metrics()
 }

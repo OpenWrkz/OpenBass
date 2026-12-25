@@ -52,9 +52,9 @@ class SubwooferView @JvmOverloads constructor(
         style = Paint.Style.STROKE
     }
 
-    private val colorCyan = Color.parseColor("#00E5FF")
-    private val colorCrimson = Color.parseColor("#FF3B30")
-    private val colorCrimsonGlow = Color.parseColor("#FF0055")
+    private val colorCyan = Color.parseColor("#4FD1E8")
+    private val colorCrimson = Color.parseColor("#F87171")
+    private val colorCrimsonGlow = Color.parseColor("#F87171")
 
     init {
         setupAnimator()
@@ -173,14 +173,14 @@ class SubwooferView @JvmOverloads constructor(
             if (isEarbreak) {
                 paintGlow.shader = RadialGradient(
                     cx, cy, glowRadius,
-                    intArrayOf(Color.argb(140, 255, 59, 48), Color.argb(45, 255, 0, 85), Color.TRANSPARENT),
+                    intArrayOf(Color.argb(140, 248, 113, 113), Color.argb(45, 248, 113, 113), Color.TRANSPARENT),
                     floatArrayOf(0.4f, 0.85f, 1.0f),
                     Shader.TileMode.CLAMP
                 )
             } else {
                 paintGlow.shader = RadialGradient(
                     cx, cy, glowRadius,
-                    intArrayOf(Color.argb(80, 0, 229, 255), Color.argb(20, 10, 132, 255), Color.TRANSPARENT),
+                    intArrayOf(Color.argb(80, 79, 209, 232), Color.argb(20, 79, 209, 232), Color.TRANSPARENT),
                     floatArrayOf(0.5f, 0.85f, 1.0f),
                     Shader.TileMode.CLAMP
                 )
@@ -204,8 +204,8 @@ class SubwooferView @JvmOverloads constructor(
             strokeWidth = 1.5f
             color = when {
                 !isBoostEnabled -> Color.parseColor("#282834")
-                isEarbreak -> Color.argb(200, 255, 59, 48)
-                else -> Color.argb(120, 0, 229, 255)
+                isEarbreak -> Color.argb(200, 248, 113, 113)
+                else -> Color.argb(120, 79, 209, 232)
             }
         }
         canvas.drawCircle(cx, cy, bezelRadius, paintBezelStroke)
@@ -258,8 +258,8 @@ class SubwooferView @JvmOverloads constructor(
         // Concentric acoustic ribs on cone
         paintConeRibs.color = when {
             !isBoostEnabled -> Color.argb(25, 255, 255, 255)
-            isEarbreak -> Color.argb(90, 255, 59, 48)
-            else -> Color.argb(45, 0, 229, 255)
+            isEarbreak -> Color.argb(90, 248, 113, 113)
+            else -> Color.argb(45, 79, 209, 232)
         }
         canvas.drawCircle(cx, cy, coneRadius * 0.78f, paintConeRibs)
         canvas.drawCircle(cx, cy, coneRadius * 0.58f, paintConeRibs)
@@ -283,8 +283,8 @@ class SubwooferView @JvmOverloads constructor(
             strokeWidth = 2f
             color = when {
                 !isBoostEnabled -> Color.argb(40, 255, 255, 255)
-                isEarbreak -> Color.argb(230, 255, 59, 48)
-                else -> Color.argb(180, 0, 229, 255)
+                isEarbreak -> Color.argb(230, 248, 113, 113)
+                else -> Color.argb(180, 79, 209, 232)
             }
         }
         canvas.drawCircle(cx, cy, capRadius, capRingPaint)

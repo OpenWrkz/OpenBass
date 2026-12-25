@@ -131,7 +131,7 @@ class MainActivity : AppCompatActivity() {
             view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(60).withEndAction {
                 view.animate().scaleX(1.0f).scaleY(1.0f).setDuration(140).setInterpolator(OvershootInterpolator(1.8f)).start()
             }.start()
-            Toast.makeText(this, "Audio Changers Coming Soon", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Audio changers are coming soon", Toast.LENGTH_SHORT).show()
         }
     }
 

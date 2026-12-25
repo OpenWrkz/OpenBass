@@ -1,40 +1,34 @@
-mod audio_sessions;
+mod apo;
 mod commands;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod dsp;
-mod loopback;
-mod state;
+mod meter;
 
-use commands::*;
-use parking_lot::RwLock;
-use state::{AppState, SharedState};
-use std::sync::Arc;
+use commands::{load_settings, AppState};
+use parking_lot::Mutex;
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let state: SharedState = Arc::new(RwLock::new(AppState::default()));
-
-    #[cfg(windows)]
-    {
-        let loopback = state.read().loopback_service.clone();
-        loopback.start_loopback_engine(state.clone());
-    }
-
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .manage(state)
+        .setup(|app| {
+            let settings_file = app.path().app_config_dir()?.join("settings.json");
+            let metrics = meter::SharedMetrics::default();
+            meter::start(metrics.clone());
+            app.manage(AppState {
+                settings: Mutex::new(load_settings(&settings_file)),
+                settings_file,
+                metrics,
+            });
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
-            get_audio_state,
-            set_boost_enabled,
-            set_boost_level,
-            set_earbreak_mode,
-            set_eq_band,
-            set_eq_preset,
-            set_compressor,
-            set_spatial,
-            get_active_audio_sessions,
-            set_app_boost,
-            get_realtime_metrics
+            commands::get_snapshot,
+            commands::apply_settings,
+            commands::disconnect_engine,
+            commands::get_metrics,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running OpenBass desktop application");
+        .expect("error while running OpenBass");
 }

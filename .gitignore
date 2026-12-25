@@ -1,15 +1,39 @@
+# Android
 *.iml
-.gradle
-/local.properties
-/.idea/
+.gradle/
+android/.gradle/
+android/local.properties
+local.properties
 .idea/
-/build
 build/
-app/build/
-/app/build/
-/captures
+android/build/
+android/app/build/
+*.apk
+*.aab
+*.keystore
+*.jks
 .externalNativeBuild
 .cxx
-local.properties
+
+# Windows / Tauri / Rust
+windows/target/
+windows/src-tauri/target/
+target/
+**/*.rs.bk
+
+# Node / Frontend
+windows/node_modules/
+node_modules/
+windows/dist/
+dist/
+.env
+.env.local
+*.log
+
+# Draft/duplicated root assets (kept in assets/)
+Open Banner.png
+OpenBass Logo.png
+
+# OS
 .DS_Store
-*.apk
+Thumbs.db

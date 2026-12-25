@@ -1,19 +1,28 @@
 # Contributing to OpenBass
 
-Thank you for your interest in contributing to OpenBass!
+Thanks for contributing to OpenBass.
 
-## How to Contribute
+## Where to start
 
-1. **Report Bugs:** Open an issue with reproduction steps, device model, and Android OS version.
-2. **Feature Requests:** Suggest improvements to the DSP engine, UI, or tile controls.
-3. **Submit Pull Requests:**
-   - Fork the repository.
-   - Create a feature branch: `git checkout -b feature/your-feature-name`
-   - Commit your changes with clear messages.
-   - Push to your branch and open a Pull Request.
+1. Check [open issues](https://github.com/OpenWrkz/OpenBass/issues) before starting a larger change.
+2. For Android bugs, include device model, Android version, and output device (speaker, wired, Bluetooth).
+3. Fork the repo and open a branch from `main`.
 
-## Development Setup
+## Development setup
 
-- Android Studio (Ladybug / Jellyfish or later)
-- JDK 17+
-- Android Device running Android 8.0+ (API 26+)
+### Android (`android/`)
+
+- Android Studio (JDK 17+)
+- Android device or emulator running Android 8.0+ (API 26+)
+
+### Windows (`windows/`)
+
+- Node.js 18+ and Rust (`rustup` + `cargo`)
+- Build checks:
+  - `npm run build` in `windows/`
+  - `cargo check` in `windows/src-tauri/`
+
+## Pull requests
+
+1. Do not commit APKs, keystores, `local.properties`, logs, or build outputs.
+2. Keep changes scoped and fill out the pull request template.

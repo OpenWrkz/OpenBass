@@ -1,120 +1,80 @@
 <div align="center">
 
-<img src="OpenBass%20Logo.png" alt="OpenBass Logo" width="160"/>
+<img src="assets/OpenBass%20Logo.png" alt="OpenBass logo" width="140" />
 
 # OpenBass
 
-**The ultimate open-source system audio bass booster for Android.**  
-*Stop settling for flat sound. Take complete control of your low-end.*
+**System-wide bass boost for Android, plus a WASAPI audio telemetry companion for Windows.**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android_8.0+-3DDC84.svg?style=for-the-badge&logo=android&logoColor=white)](https://android.com)
-[![Windows](https://img.shields.io/badge/Windows-Coming_Soon-0078D6.svg?style=for-the-badge&logo=windows&logoColor=white)](#)
-[![Apple](https://img.shields.io/badge/Apple-Coming_Soon-999999.svg?style=for-the-badge&logo=apple&logoColor=white)](#)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](CONTRIBUTING.md)
+[![Release](https://img.shields.io/github/v/release/OpenWrkz/OpenBass?label=release)](https://github.com/OpenWrkz/OpenBass/releases/latest)
+[![Platform](https://img.shields.io/badge/platform-Android%208.0%2B%20%7C%20Windows%2010%2F11-3DDC84)](https://github.com/OpenWrkz/OpenBass)
+[![MIT license](https://img.shields.io/badge/license-MIT-f4c430)](LICENSE)
 
-*Windows and Apple (macOS / iOS) versions coming soon.*
+[Releases](https://github.com/OpenWrkz/OpenBass/releases/latest) · [Changelog](CHANGELOG.md) · [Good first issues](https://github.com/OpenWrkz/OpenBass/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 
 </div>
 
----
+OpenBass is an open-source audio project in two parts:
 
-> [!WARNING]  
-> **Acoustic Overdrive Notice:** Level 10/10 (Heavy / Overdrive) pushes your device's Equalizer to $100\%$ hardware limit with $+12\text{ dB}$ hard amplifier overdrive. At device volume $\ge 70\%$, intentional heavy harmonic clipping and speaker static will occur. Please protect your hearing.
+- **`android/`** — a native Kotlin Android app that uses the Android `AudioFX` HAL to apply system-wide low-end bass boost and voice/sound presets across media apps.
+- **`windows/`** — a Tauri v2 + Rust + React desktop companion that reads live WASAPI loopback audio for a 16-band spectrum analyzer, peak dBFS meter, subwoofer visualizer, and per-application WASAPI session volume control.
 
----
+## Install
 
-## Our Mission
+### Android
 
-Most Android bass boosters are either locked behind proprietary vendor apps (like Samsung Good Lock / SoundAlive), require cumbersome root access (Magisk / Viper4Android), or muffle and suppress vocals through aggressive hardware limiters.
+1. Download the latest `OpenBass-*.apk` from [Releases](https://github.com/OpenWrkz/OpenBass/releases/latest).
+2. Allow installing from unknown sources if prompted and install the APK.
+3. Alternatively, open `android/` in Android Studio (JDK 17+, Android 8.0 / API 26+) and build locally.
 
-**OpenBass** is engineered to be a standalone, high-performance, non-root system bass booster and audio DSP engine that integrates directly into your device's native audio pipeline. It delivers everything from warm, crystal-clear sub-bass to skull-shaking, distorted bass with zero vocal muffling.
+### Windows companion
 
----
+Prerequisites: Node.js, Rust (`rustup` + `cargo`), and [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
-## DSP Tuning Matrix
-
-| Stage | Levels | Sub-Bass (~60Hz) | Mid-Bass (~230Hz) | Vocals / Mids | Overdrive Gain | Sound Profile |
-|---|---|---|---|---|---|---|
-| **Low** | 1 – 4 | $+3\text{ dB}$ to $+5\text{ dB}$ | $+1\text{ dB}$ | Flat ($0\text{ dB}$) | $0\text{ dB}$ | Warm, clean, studio-grade sub-bass |
-| **Medium** | 5 – 7 | $+6\text{ dB}$ to $+10\text{ dB}$ | $+3\text{ dB}$ | Flat ($0\text{ dB}$) | $0\text{ dB}$ | Deep, punchy, heavy subwoofer rumble |
-| **Heavy** | 8 – 10 | **$+15\text{ dB}$ to $+20\text{ dB}$** | **$+12\text{ dB}$** | Flat ($0\text{ dB}$) | **$+12\text{ dB}$** | **Max Overdrive / True Bass** |
-
----
-
-## Medical & Hearing Safety Advisory
-
-> [!CAUTION]  
-> **Permanent Hearing Loss & Tinnitus Warning:**  
-> Listening at extreme bass levels (particularly Levels 8–10 / Heavy) at high master volume can generate sound pressure levels (SPL) exceeding safe thresholds ($85+\text{ dBA}$), capable of causing:
-> - **Permanent Noise-Induced Hearing Loss (NIHL)**
-> - **Acoustic Ear Trauma & Hair Cell Damage**
-> - **Chronic Tinnitus (permanent ringing/buzzing in ears)**
->
-> **Safety Guidelines:**
-> 1. Keep master volume at moderate levels when using headphones or in-ear monitors (IEMs).
-> 2. Take a 10-minute listening break every 45–60 minutes.
-> 3. Discontinue use immediately if you experience dizziness, ear pain, or ringing.
-
----
-
-## Architecture & Signal Chain
-
-```mermaid
-graph TD
-    A[Spotify / YouTube / Media Player] -->|AudioPlaybackCallback| B(Active Audio Session Hook)
-    B --> C{Exclusive Session Router}
-    C -->|Active Stream Exists| D[Direct Session DSP Engine]
-    C -->|No Direct Stream| E[Global Session 0 Fallback]
-    D --> F[Hardware Equalizer Sub-Shelf]
-    F --> G[Native BassBoost Synthesizer]
-    G --> H[Overdrive LoudnessEnhancer Level 8-10]
-    H --> I[Android Audio HAL / DAC]
-    I --> J[Headphones / Bluetooth / Speakers]
-```
-
----
-
-## Getting Started
-
-### Download
-Download the latest APK directly from the [Releases](https://github.com/OpenWrkz/OpenBass/releases) page.
-
-### Building from Source
-
-```bash
-# 1. Clone the repository
+```sh
 git clone https://github.com/OpenWrkz/OpenBass.git
-cd OpenBass
-
-# 2. Open project in Android Studio or build via Gradle
-./gradlew assembleDebug
-
-# 3. Install APK on connected device
-./gradlew installDebug
+cd OpenBass/windows
+npm install
+npm run tauri -- dev
 ```
 
----
+To run only the React frontend:
+
+```sh
+npm run build
+```
+
+## What it does
+
+### Android app (`android/`)
+
+- System-wide bass boost through Android's `AudioFX` session APIs.
+- Quick Settings tile (`BassTileService`) for toggling boost without opening the app.
+- Audio waveform and subwoofer visualizers alongside voice/FX preset modes.
+- Notification restore receiver so controls stay accessible across playback sessions.
+
+### Windows companion (`windows/`)
+
+- Read-only WASAPI loopback capture producing live RMS, peak dBFS, clipping flags, bass energy, and a 16-band spectrum.
+- Interactive subwoofer visualizer and fullscreen immersive view.
+- Per-application audio session listing and volume control through Windows Core Audio (`IAudioSessionManager2`).
+- Local EQ/DSP UI controls and presets built in React/TypeScript.
+
+## Privacy and safety
+
+- **Local-only:** OpenBass does not record audio to disk, stream audio over the network, or collect telemetry.
+- **Hearing and speaker safety:** High bass boost and overdrive levels can clip or distort audio, especially at high system volumes. Start at low levels and protect your hearing and headphones.
+
+## Limitations
+
+- **Windows audio modification:** `windows/src-tauri/src/loopback.rs` currently runs read-only WASAPI loopback capture for telemetry and visualization alongside per-app session volume control. It does not yet install a Windows APO (Audio Processing Object) driver to modify outbound system audio.
+- **Android AudioFX support:** Some Android ROMs or Bluetooth codecs bypass or limit global `AudioFX` effects depending on device firmware.
+- **No iOS/macOS app yet.**
 
 ## Contributing
 
-Contributions are welcome! Whether you're fixing bugs, refining DSP curves, or proposing new features:
-
-1. Fork the Project (`https://github.com/OpenWrkz/OpenBass/fork`)
-2. Create your Feature Branch (`git checkout -b feature/AcousticEnhancement`)
-3. Commit your Changes (`git commit -m 'Add new DSP tuning'`)
-4. Push to the Branch (`git push origin feature/AcousticEnhancement`)
-5. Open a Pull Request
+Bug reports, device compatibility notes, and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ---
 
-## License
-
-Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.
-
-<div align="center">
-
-Built by **Krish Shah** and the open-source community.
-
-</div>
+Part of [OpenWrkz](https://github.com/OpenWrkz) — open, local-first tools. [MIT license](LICENSE).

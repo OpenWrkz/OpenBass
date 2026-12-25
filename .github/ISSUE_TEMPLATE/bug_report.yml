@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a crash, audio issue, or unexpected behavior.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android
+        - Windows
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Device / OS / Audio output
+      placeholder: "Pixel 8, Android 15, Bluetooth headphones (or Windows 11, USB DAC)"
+    validations:
+      required: true

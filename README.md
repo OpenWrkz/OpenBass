@@ -39,7 +39,9 @@ OpenBass needs Equalizer APO, which does the actual sound processing. Set it up 
 2. When it lists your playback devices, tick the speakers and headphones you use.
 3. Restart your PC.
 
-Then build OpenBass. You need Node.js, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
+Then download and run `OpenBass_*_x64-setup.exe` from [Releases](https://github.com/OpenWrkz/OpenBass/releases/latest). The installer isn't signed, so Windows may show a warning before it opens.
+
+To build it yourself instead, you need Node.js, Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
 git clone https://github.com/OpenWrkz/OpenBass.git
